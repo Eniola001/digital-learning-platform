@@ -2,20 +2,109 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
+use Filament\Models\Contracts\FilamentUser;
+use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password'])]
+#[Fillable(['name', 'username', 'password', 'role', 'is_active'])]
 #[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable
+class User extends Authenticatable implements FilamentUser
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
+
+    public const ROLE_ADMIN = 'admin';
+
+    public const ROLE_SUB_USER = 'sub_user';
+
+    /**
+     * @return HasMany<Lesson, $this>
+     */
+    public function uploadedLessons(): HasMany
+    {
+        return $this->hasMany(Lesson::class, 'uploaded_by');
+    }
+
+    /**
+     * @return BelongsToMany<SchoolClass, $this>
+     */
+    public function assignedSchoolClasses(): BelongsToMany
+    {
+        return $this->belongsToMany(SchoolClass::class, 'user_class_subjects')
+            ->withPivot('subject_id')
+            ->withTimestamps();
+    }
+
+    /**
+     * @return BelongsToMany<Subject, $this>
+     */
+    public function assignedSubjects(): BelongsToMany
+    {
+        return $this->belongsToMany(Subject::class, 'user_class_subjects')
+            ->withPivot('school_class_id')
+            ->withTimestamps();
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === self::ROLE_ADMIN;
+    }
+
+    public function isSubUser(): bool
+    {
+        return $this->role === self::ROLE_SUB_USER;
+    }
+
+    public function canAuthenticate(): bool
+    {
+        return $this->is_active;
+    }
+
+    public function canAccessPanel(Panel $panel): bool
+    {
+        return $panel->getId() === 'admin' && $this->canAuthenticate() && $this->isAdmin();
+    }
+
+    public function canAccessClassSubject(SchoolClass|int $schoolClass, Subject|int $subject): bool
+    {
+        if (! $this->is_active) {
+            return false;
+        }
+
+        if ($this->isAdmin()) {
+            return true;
+        }
+
+        $schoolClassId = $schoolClass instanceof SchoolClass ? $schoolClass->getKey() : $schoolClass;
+        $subjectId = $subject instanceof Subject ? $subject->getKey() : $subject;
+
+        return $this->assignedSubjects()
+            ->wherePivot('school_class_id', $schoolClassId)
+            ->wherePivot('subject_id', $subjectId)
+            ->exists();
+    }
+
+    public function canViewSubject(SchoolClass|int $schoolClass, Subject|int $subject): bool
+    {
+        return $this->canAccessClassSubject($schoolClass, $subject);
+    }
+
+    public function canViewLesson(Lesson $lesson): bool
+    {
+        return $this->canAccessClassSubject($lesson->school_class_id, $lesson->subject_id);
+    }
+
+    public function canDownloadLesson(Lesson $lesson): bool
+    {
+        return $this->canViewLesson($lesson);
+    }
 
     /**
      * Get the attributes that should be cast.
@@ -25,7 +114,7 @@ class User extends Authenticatable
     protected function casts(): array
     {
         return [
-            'email_verified_at' => 'datetime',
+            'is_active' => 'boolean',
             'password' => 'hashed',
         ];
     }
