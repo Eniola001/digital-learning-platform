@@ -15,6 +15,9 @@ class Term extends Model
     /** @use HasFactory<TermFactory> */
     use HasFactory;
 
+    /** @var list<string> */
+    public const STANDARD_NAMES = ['First Term', 'Second Term', 'Third Term'];
+
     /**
      * @return BelongsTo<AcademicSession, $this>
      */

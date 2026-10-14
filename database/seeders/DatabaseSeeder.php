@@ -5,7 +5,6 @@ namespace Database\Seeders;
 use App\Models\AcademicSession;
 use App\Models\SchoolClass;
 use App\Models\Subject;
-use App\Models\Term;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
@@ -29,12 +28,7 @@ class DatabaseSeeder extends Seeder
             ],
         );
 
-        foreach (['First Term', 'Second Term', 'Third Term'] as $termName) {
-            Term::query()->firstOrCreate([
-                'academic_session_id' => $academicSession->id,
-                'name' => $termName,
-            ]);
-        }
+        $academicSession->ensureStandardTerms();
 
         $classes = collect(['JSS 1', 'JSS 2', 'JSS 3'])
             ->mapWithKeys(fn (string $name): array => [$name => SchoolClass::query()->firstOrCreate(['name' => $name])]);

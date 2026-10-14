@@ -7,7 +7,6 @@ use App\Filament\Resources\Lessons\Pages\CreateLesson;
 use App\Filament\Resources\Lessons\Pages\EditLesson;
 use App\Filament\Resources\SchoolClasses\Pages\CreateSchoolClass;
 use App\Filament\Resources\Subjects\Pages\CreateSubject;
-use App\Filament\Resources\Terms\Pages\CreateTerm;
 use App\Filament\Resources\Users\Pages\CreateUser;
 use App\Filament\Resources\Users\Pages\EditUser;
 use App\Models\AcademicSession;
@@ -43,14 +42,6 @@ class LmsAcceptanceTest extends TestCase
             ->assertHasNoFormErrors();
 
         $session = AcademicSession::query()->where('name', '2029/2030')->firstOrFail();
-
-        Livewire::test(CreateTerm::class)
-            ->fillForm([
-                'academic_session_id' => $session->id,
-                'name' => 'First Term',
-            ])
-            ->call('create')
-            ->assertHasNoFormErrors();
 
         Livewire::test(CreateSubject::class)
             ->fillForm(['name' => 'Mathematics'])
@@ -240,7 +231,7 @@ class LmsAcceptanceTest extends TestCase
     {
         $user = User::factory()->create();
         $session = AcademicSession::factory()->create(['name' => '2026/2027']);
-        $term = Term::factory()->for($session, 'academicSession')->create(['name' => 'First Term']);
+        $term = $session->terms()->where('name', 'First Term')->firstOrFail();
         [$schoolClass, $subject] = $this->createClassSubject('JSS 2', 'Mathematics');
         $this->assignClassSubject($user, $schoolClass, $subject);
         $lesson = $this->createLesson($session, $term, $schoolClass, $subject, 'PDF Lesson', 'lessons/pdf-lesson.pdf', 'pdf-lesson.pdf', 'application/pdf');

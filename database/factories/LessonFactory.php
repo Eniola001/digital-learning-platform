@@ -6,7 +6,6 @@ use App\Models\AcademicSession;
 use App\Models\Lesson;
 use App\Models\SchoolClass;
 use App\Models\Subject;
-use App\Models\Term;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -28,7 +27,7 @@ class LessonFactory extends Factory
             'title' => fake()->sentence(3),
             'description' => fake()->optional()->sentence(),
             'academic_session_id' => $academicSession,
-            'term_id' => Term::factory()->for($academicSession),
+            'term_id' => fn (array $attributes): int => AcademicSession::query()->findOrFail($attributes['academic_session_id'])->terms()->where('name', 'First Term')->value('id'),
             'school_class_id' => $schoolClass,
             'subject_id' => $subject,
             'week_number' => fake()->numberBetween(1, 12),

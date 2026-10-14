@@ -7,11 +7,14 @@ use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
 
 #[Fillable(['name', 'username', 'password', 'role', 'is_active'])]
 #[Hidden(['password', 'remember_token'])]
@@ -104,6 +107,31 @@ class User extends Authenticatable implements FilamentUser
     public function canDownloadLesson(Lesson $lesson): bool
     {
         return $this->canViewLesson($lesson);
+    }
+
+    #[Scope]
+    protected function activeSubUsers(Builder $query): Builder
+    {
+        return $query
+            ->where('role', self::ROLE_SUB_USER)
+            ->where('is_active', true);
+    }
+
+    #[Scope]
+    protected function withDashboardLessonAccessCounts(Builder $query): Builder
+    {
+        return $query->addSelect([
+            'assigned_classes_count' => DB::table('user_class_subjects')
+                ->selectRaw('COUNT(DISTINCT user_class_subjects.school_class_id)')
+                ->whereColumn('user_class_subjects.user_id', 'users.id'),
+            'accessible_lessons_count' => DB::table('lessons')
+                ->selectRaw('COUNT(DISTINCT lessons.id)')
+                ->join('user_class_subjects', function ($join): void {
+                    $join->on('user_class_subjects.school_class_id', '=', 'lessons.school_class_id')
+                        ->on('user_class_subjects.subject_id', '=', 'lessons.subject_id')
+                        ->whereColumn('user_class_subjects.user_id', 'users.id');
+                }),
+        ]);
     }
 
     /**

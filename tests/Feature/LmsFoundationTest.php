@@ -6,7 +6,6 @@ use App\Models\AcademicSession;
 use App\Models\Lesson;
 use App\Models\SchoolClass;
 use App\Models\Subject;
-use App\Models\Term;
 use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
@@ -53,7 +52,7 @@ class LmsFoundationTest extends TestCase
     public function test_session_term_relationship_works(): void
     {
         $session = AcademicSession::factory()->create(['name' => '2026/2027']);
-        $term = Term::factory()->for($session, 'academicSession')->create(['name' => 'First Term']);
+        $term = $session->terms()->where('name', 'First Term')->firstOrFail();
 
         $this->assertTrue($session->terms->contains($term));
         $this->assertTrue($term->academicSession->is($session));
@@ -224,7 +223,7 @@ class LmsFoundationTest extends TestCase
         [$schoolClass, $subject] = $this->createClassSubject();
         $session = AcademicSession::factory()->create();
         $otherSession = AcademicSession::factory()->create(['name' => '2027/2028']);
-        $otherTerm = Term::factory()->for($otherSession, 'academicSession')->create(['name' => 'First Term']);
+        $otherTerm = $otherSession->terms()->where('name', 'First Term')->firstOrFail();
         $admin = User::factory()->admin()->create();
 
         $this->expectException(ValidationException::class);
@@ -273,7 +272,7 @@ class LmsFoundationTest extends TestCase
     private function createLesson(SchoolClass $schoolClass, Subject $subject, string $title = 'Lesson'): Lesson
     {
         $session = AcademicSession::factory()->create();
-        $term = Term::factory()->for($session, 'academicSession')->create(['name' => 'First Term']);
+        $term = $session->terms()->where('name', 'First Term')->firstOrFail();
         $admin = User::factory()->admin()->create();
 
         return Lesson::query()->create([

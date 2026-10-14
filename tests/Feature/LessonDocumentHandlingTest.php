@@ -122,6 +122,23 @@ class LessonDocumentHandlingTest extends TestCase
         $this->assertFalse($lesson->isPdf());
     }
 
+    public function test_subject_page_pdf_view_opens_secure_route_in_new_tab(): void
+    {
+        [$user, $session, $term, $schoolClass, $subject, $lesson] = $this->createAssignedLessonContext(
+            path: 'lessons/week-one.pdf',
+            originalFilename: 'week-one.pdf',
+            fileType: 'application/pdf',
+        );
+
+        $response = $this->actingAs($user)->get(route('subjects.lessons', [$session, $term, $schoolClass, $subject]));
+
+        $response->assertOk();
+        $response->assertSee(route('lessons.view', $lesson), false);
+        $response->assertSee('target="_blank"', false);
+        $response->assertSee('rel="noopener noreferrer"', false);
+        $response->assertSee(route('lessons.download', $lesson), false);
+    }
+
     public function test_subject_page_shows_file_type_message_and_avoids_duplicate_office_view_action(): void
     {
         [$user, $session, $term, $schoolClass, $subject, $lesson] = $this->createAssignedLessonContext(
@@ -224,7 +241,7 @@ class LessonDocumentHandlingTest extends TestCase
     ): Lesson {
         [$schoolClass, $subject] = $this->createClassSubject();
         $session = AcademicSession::factory()->create();
-        $term = Term::factory()->for($session, 'academicSession')->create(['name' => 'First Term']);
+        $term = $session->terms()->where('name', 'First Term')->firstOrFail();
         $admin = User::factory()->admin()->create();
 
         return Lesson::query()->create([

@@ -172,7 +172,7 @@ class SubUserNavigationTest extends TestCase
     {
         [$user, $session] = $this->createAssignedLessonContext();
         $otherSession = AcademicSession::factory()->create(['name' => '2027/2028']);
-        $otherTerm = Term::factory()->for($otherSession, 'academicSession')->create(['name' => 'First Term']);
+        $otherTerm = $otherSession->terms()->where('name', 'First Term')->firstOrFail();
 
         $this->actingAs($user)
             ->get(route('terms.show', [$session, $otherTerm]))
@@ -291,7 +291,7 @@ class SubUserNavigationTest extends TestCase
     ): array {
         $user = User::factory()->create();
         $session = AcademicSession::factory()->create(['name' => $sessionName]);
-        $term = Term::factory()->for($session, 'academicSession')->create(['name' => $termName]);
+        $term = $session->terms()->where('name', $termName)->firstOrFail();
         [$schoolClass, $subject] = $this->createClassSubject($className, $subjectName);
         $this->assignClassSubject($user, $schoolClass, $subject);
         $lesson = $this->createLesson($session, $term, $schoolClass, $subject, $title, $weekNumber, $lessonNumber);
@@ -305,7 +305,7 @@ class SubUserNavigationTest extends TestCase
         string $subjectName = 'Basic Science',
     ): Lesson {
         $session ??= AcademicSession::factory()->create();
-        $term = Term::factory()->for($session, 'academicSession')->create(['name' => 'First Term']);
+        $term = $session->terms()->where('name', 'First Term')->firstOrFail();
         [$schoolClass, $subject] = $this->createClassSubject($className, $subjectName);
 
         return $this->createLesson($session, $term, $schoolClass, $subject, 'Unrelated Lesson');

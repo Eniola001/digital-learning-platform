@@ -6,7 +6,6 @@ use App\Models\AcademicSession;
 use App\Models\Lesson;
 use App\Models\SchoolClass;
 use App\Models\Subject;
-use App\Models\Term;
 use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -243,7 +242,7 @@ class LessonFileDeliveryTest extends TestCase
     ): Lesson {
         [$schoolClass, $subject] = $this->createClassSubject($className, $subjectName);
         $session = AcademicSession::factory()->create();
-        $term = Term::factory()->for($session, 'academicSession')->create(['name' => 'First Term']);
+        $term = $session->terms()->where('name', 'First Term')->firstOrFail();
         $admin = User::factory()->admin()->create();
 
         return Lesson::query()->create([

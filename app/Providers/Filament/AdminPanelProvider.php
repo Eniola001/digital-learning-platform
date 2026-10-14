@@ -3,9 +3,12 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Pages\Auth\Login;
+use App\Filament\Widgets\ActiveSubUsers;
+use App\Filament\Widgets\AdminLessonsOverview;
 use App\Filament\Widgets\LmsOverviewWidget;
 use App\Http\Middleware\AuthenticateFilamentAdmin;
 use App\Http\Middleware\EnsureAccountIsActive;
+use Filament\Actions\Action;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
@@ -38,7 +41,13 @@ class AdminPanelProvider extends PanelProvider
                 '</div>'
             ))
             ->brandLogoHeight('2.75rem')
+            ->favicon(asset('images/excellent-schools-round-logo.png'))
             ->brandName(config('app.name', 'Digital Learning Platform'))
+            ->userMenuItems([
+                Action::make('lmsView')
+                    ->label('LMS View')
+                    ->url(fn (): string => route('admin.lms')),
+            ])
             ->colors([
                 'primary' => Color::Emerald,
             ])
@@ -57,6 +66,8 @@ class AdminPanelProvider extends PanelProvider
             ->widgets([
                 // AccountWidget::class,
                 LmsOverviewWidget::class,
+                AdminLessonsOverview::class,
+                ActiveSubUsers::class,
             ])
             ->middleware([
                 EncryptCookies::class,

@@ -1,6 +1,10 @@
 <?php
 
 use App\Http\Controllers\AcademicSessionController;
+use App\Http\Controllers\Admin\LmsAcademicSessionController;
+use App\Http\Controllers\Admin\LmsDashboardController;
+use App\Http\Controllers\Admin\LmsSubjectLessonController;
+use App\Http\Controllers\Admin\LmsTermController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LessonFileController;
@@ -39,6 +43,21 @@ Route::middleware(['auth', 'sub_user'])->group(function (): void {
         ->name('subjects.lessons');
 });
 
+Route::middleware(['auth', 'admin'])->group(function (): void {
+    Route::get('/admin/lms', LmsDashboardController::class)
+        ->name('admin.lms');
+
+    Route::prefix('admin/lms')->name('admin.lms.')->group(function (): void {
+        Route::get('/sessions/{academicSession}', [LmsAcademicSessionController::class, 'show'])
+            ->name('sessions.show');
+
+        Route::get('/sessions/{academicSession}/terms/{term}', [LmsTermController::class, 'show'])
+            ->name('terms.show');
+
+        Route::get('/sessions/{academicSession}/terms/{term}/classes/{schoolClass}/subjects/{subject}', [LmsSubjectLessonController::class, 'show'])
+            ->name('subjects.lessons');
+    });
+});
 Route::middleware('auth')->group(function (): void {
     Route::get('/lessons/{lesson}/view', [LessonFileController::class, 'view'])
         ->name('lessons.view');

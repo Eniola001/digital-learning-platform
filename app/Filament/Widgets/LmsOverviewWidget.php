@@ -11,6 +11,8 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
 
 class LmsOverviewWidget extends StatsOverviewWidget
 {
+    protected static ?int $sort = -10;
+
     protected function getStats(): array
     {
         return [

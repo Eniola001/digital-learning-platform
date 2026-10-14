@@ -14,6 +14,22 @@ class AcademicSession extends Model
     /** @use HasFactory<AcademicSessionFactory> */
     use HasFactory;
 
+    public function ensureStandardTerms(): void
+    {
+        $this->getConnection()->transaction(function (): void {
+            foreach (Term::STANDARD_NAMES as $name) {
+                $this->terms()->firstOrCreate(['name' => $name]);
+            }
+        });
+    }
+
+    protected static function booted(): void
+    {
+        static::created(function (AcademicSession $academicSession): void {
+            $academicSession->ensureStandardTerms();
+        });
+    }
+
     /**
      * @return HasMany<Term, $this>
      */
