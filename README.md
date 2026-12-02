@@ -1,58 +1,71 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# School Digital Learning Materials Library
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A web-based learning materials resource designed to run on a school's local network. The school hosts the application on a local server, and learners and staff access it from devices connected to that network through a browser. Lesson files are stored on the server, so the library can be used without relying on an external learning platform or public cloud service.
 
-## About Laravel
+## What it does
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- Organizes lesson materials by academic session, term, class, subject, and lesson week/number.
+- Lets administrators manage users, classes, subjects, sessions, and uploaded lesson materials through an admin dashboard.
+- Gives each learner or staff account access only to the class and subject combinations assigned to it.
+- Provides authenticated viewing and downloading of lesson files, including PDF and common Office document formats.
+- Includes a local backup command for lesson files and, when configured, a MySQL database dump.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## How the codebase is organized
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- `app/Models` contains the main records: users, academic sessions, terms, classes, subjects, and lessons.
+- `app/Http/Controllers` handles learner navigation, lesson-file delivery, authentication, and LMS administration pages.
+- `app/Filament` contains the administrator panel and its management resources for users, classes, subjects, sessions, and lessons.
+- `app/Services` contains lesson-file handling, lesson integrity checks, and safeguards for administrative deletion.
+- `app/Policies` and `app/Http/Middleware` enforce access and account-role rules.
+- `resources/views` contains the learner and LMS page templates; `resources/css` and `resources/js` contain frontend assets.
+- `routes/web.php` defines the web application routes.
+- `database/migrations`, `database/factories`, and `database/seeders` define the schema and development data.
+- `app/Console/Commands/LmsBackupCommand.php` implements the `lms:backup` command.
 
-## Learning Laravel
+## Local development setup
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+Requirements: PHP 8.3 or later, Composer, Node.js/npm, and a database supported by Laravel (MySQL is recommended for the configured automatic database backup).
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+1. Install PHP dependencies and initialize the application:
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+   ```bash
+   composer install
+   copy .env.example .env
+   php artisan key:generate
+   ```
 
-## Agentic Development
+   On macOS/Linux, use `cp .env.example .env` instead of `copy`.
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+2. Configure `.env` for the local server and database. Set `APP_URL`, `DB_*`, and other environment values for your installation. The default filesystem stores lesson files privately on the application server.
 
-```bash
-composer require laravel/boost --dev
+3. Create the database, then run migrations and (optionally) seed sample data:
 
-php artisan boost:install
-```
+   ```bash
+   php artisan migrate
+   php artisan db:seed
+   ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+   The seeder creates example classes, subjects, a session, and development accounts. Its sample accounts use the username/password pairs `admin` / `password`, `teacher1` / `password`, and `teacher2` / `password`. Change or remove these credentials before making the server available to users.
 
-## Contributing
+4. Install frontend dependencies, build assets, and start the application:
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+   ```bash
+   npm install
+   npm run build
+   php artisan serve --host=0.0.0.0
+   ```
 
-## Code of Conduct
+   For a school network installation, configure the web server to serve the Laravel `public` directory and make the server reachable from the school's local network. Ensure `storage` and `bootstrap/cache` are writable by the PHP/web-server account. Do not expose the development server directly to the public internet.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Backups
 
-## Security Vulnerabilities
+Run `php artisan lms:backup` to copy lesson files and write a backup manifest to the configured backup disk. By default, the backup disk is the local filesystem and the path is `backups`.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Automatic database dumps are supported for MySQL when `LMS_BACKUP_MYSQLDUMP_PATH` points to the `mysqldump` executable. Otherwise, the command records that a database dump must be made manually. Use `--skip-database` to intentionally omit the dump attempt. Keep backups on storage separate from the application server when possible, and verify that your school's restore process works.
 
-## License
+## Technology
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+- Laravel 13 and PHP 8.3+
+- Filament 5 for the administrator interface
+- Vite and Tailwind CSS 4 for frontend assets
+- PHPUnit for automated tests (`php artisan test`)
